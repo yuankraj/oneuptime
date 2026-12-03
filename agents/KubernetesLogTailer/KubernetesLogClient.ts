@@ -119,8 +119,7 @@ export default class KubernetesLogClient implements KubernetesLogClientLike {
         }
       };
 
-      const transport = url.protocol === "http:" ? http : https;
-      request = transport.request(url, requestOptions, (response): void => {
+      const onResponse = (response: http.IncomingMessage): void => {
         if (response.statusCode !== 200) {
           let responseBody: string = "";
           response.setEncoding("utf8");
@@ -156,7 +155,12 @@ export default class KubernetesLogClient implements KubernetesLogClientLike {
         });
         response.pipe(stream);
         resolve();
-      });
+      };
+
+      request =
+        url.protocol === "http:"
+          ? http.request(url, requestOptions, onResponse)
+          : https.request(url, requestOptions, onResponse);
 
       request.on("error", (error: Error): void => {
         fail(error);
