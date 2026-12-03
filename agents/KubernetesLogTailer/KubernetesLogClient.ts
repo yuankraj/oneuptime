@@ -59,7 +59,10 @@ export default class KubernetesLogClient implements KubernetesLogClientLike {
       throw new Error("No currently active Kubernetes cluster");
     }
 
-    const baseUrl: string = cluster.server.replace(/\\/+$/, "");
+    let baseUrl: string = cluster.server;
+    while (baseUrl.endsWith("/")) {
+      baseUrl = baseUrl.slice(0, -1);
+    }
     const url: URL = new URL(
       `${baseUrl}/api/v1/namespaces/${encodeURIComponent(namespace)}/pods/${encodeURIComponent(podName)}/log`,
     );
