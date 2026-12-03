@@ -1,6 +1,7 @@
 import * as k8s from "@kubernetes/client-node";
 import { PassThrough } from "stream";
 import Logger from "./Logger";
+import KubernetesLogClientImpl from "./KubernetesLogClient";
 import OTLPBatcher, { LogEntry } from "./OTLPBatcher";
 import {
   LOG_RECOMBINE_ENABLED,
@@ -61,7 +62,7 @@ export type PodContext = {
   serviceName: string;
 };
 
-type KubernetesLogClient = Pick<k8s.Log, "log">;
+type KubernetesLogClient = Pick<KubernetesLogClientImpl, "log">;
 
 export class LogStream {
   private readonly key: StreamKey;
@@ -94,7 +95,7 @@ export class LogStream {
   ) {
     this.key = makeStreamKey(context);
     this.context = context;
-    this.log = logClient || new k8s.Log(kubeConfig);
+    this.log = logClient || new KubernetesLogClientImpl(kubeConfig);
     this.batcher = batcher;
   }
 
