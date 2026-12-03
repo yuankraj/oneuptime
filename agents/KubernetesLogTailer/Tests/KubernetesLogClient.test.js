@@ -12,17 +12,18 @@ const KubernetesLogClient = require("../build/dist/KubernetesLogClient").default
 
 test("streams pod logs with kubeconfig authentication and query options", async () => {
   let requestSeen;
+  const newline = String.fromCharCode(10);
   const server = http.createServer((request, response) => {
     requestSeen = request;
     response.writeHead(200, { "content-type": "text/plain" });
     response.write("2026-12-03T10:00:00.000000000Z hello");
-    setImmediate(() => response.end("\\n"));
+    setImmediate(() => response.end(newline));
   });
 
   await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
   const address = server.address();
   const kubeConfig = {
-    getCurrentCluster: () => ({ server: `http://127.0.0.1:${address.port}` }),
+    getCurrentCluster: () => ({ server: `http://127.0.0.1:${address.port}/` }),
     applyToHTTPSOptions: async (options) => {
       options.headers.Authorization = "Bearer test-service-account-token";
     },
@@ -49,7 +50,7 @@ test("streams pod logs with kubeconfig authentication and query options", async 
     assert.match(requestSeen.url, /follow=true/);
     assert.match(requestSeen.url, /timestamps=true/);
     assert.match(requestSeen.url, /sinceSeconds=10/);
-    assert.equal(chunks.join(""), "2026-12-03T10:00:00.000000000Z hello\\n");
+    assert.equal(chunks.join(""), "2026-12-03T10:00:00.000000000Z hello" + newline);
   } finally {
     await new Promise((resolve) => server.close(resolve));
   }
