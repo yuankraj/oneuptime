@@ -1,6 +1,7 @@
 import * as k8s from "@kubernetes/client-node";
 import { PassThrough } from "stream";
 import Logger from "./Logger";
+import KubernetesLogClientImpl from "./KubernetesLogClient";
 import OTLPBatcher, { LogEntry } from "./OTLPBatcher";
 import {
   LOG_RECOMBINE_ENABLED,
@@ -61,7 +62,7 @@ export type PodContext = {
   serviceName: string;
 };
 
-type KubernetesLogClient = Pick<k8s.Log, "log">;
+type KubernetesLogClient = Pick<KubernetesLogClientImpl, "log">;
 
 export class LogStream {
   private readonly key: StreamKey;
@@ -94,7 +95,7 @@ export class LogStream {
   ) {
     this.key = makeStreamKey(context);
     this.context = context;
-    this.log = logClient || new k8s.Log(kubeConfig);
+    this.log = logClient || new KubernetesLogClientImpl(kubeConfig);
     this.batcher = batcher;
   }
 
@@ -187,11 +188,10 @@ export class LogStream {
       const sinceSeconds: number = this.firstStart ? SINCE_SECONDS_ON_START : 1;
       this.firstStart = false;
       /*
-       * @kubernetes/client-node's Log.log() streams the response body into
-       * the given writable and returns an AbortController. When the underlying
-       * HTTP connection ends (container exits, network blip), the writable
-       * gets its "end" event — which we then handle by reconnecting with
-       * backoff.
+       * KubernetesLogClient streams the authenticated API response into the
+       * writable and returns an AbortController. When the underlying HTTP
+       * connection ends (container exits, network blip), the writable gets
+       * its "end" event — which we handle by reconnecting with backoff.
        */
       const req: AbortController = await this.log.log(
         this.context.namespace,
