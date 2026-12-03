@@ -188,11 +188,10 @@ export class LogStream {
       const sinceSeconds: number = this.firstStart ? SINCE_SECONDS_ON_START : 1;
       this.firstStart = false;
       /*
-       * @kubernetes/client-node's Log.log() streams the response body into
-       * the given writable and returns an AbortController. When the underlying
-       * HTTP connection ends (container exits, network blip), the writable
-       * gets its "end" event — which we then handle by reconnecting with
-       * backoff.
+       * KubernetesLogClient streams the authenticated API response into the
+       * writable and returns an AbortController. When the underlying HTTP
+       * connection ends (container exits, network blip), the writable gets
+       * its "end" event — which we handle by reconnecting with backoff.
        */
       const req: AbortController = await this.log.log(
         this.context.namespace,
